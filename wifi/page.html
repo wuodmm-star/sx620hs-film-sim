@@ -1,0 +1,219 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f0f10">
+<title>SX620 照片</title><style>
+/* Layout modelled on Immich (date-grouped timeline, selection bar) and PhotoSwipe (viewer).
+Every size is in rem and 1rem follows the screen: the page looks the same on every phone,
+also in browsers that ignore the viewport tag and lay the page out like a desktop page. */
+html{font-size:min(4.1vw,4.1vh);-webkit-text-size-adjust:100%;touch-action:manipulation;background:#0f0f10}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0}
+body{font-family:-apple-system,"PingFang SC","HarmonyOS Sans SC","MiSans",system-ui,sans-serif;background:#0f0f10;color:#e6e6e9;font-size:1rem;min-height:100vh}
+svg{width:1.5rem;height:1.5rem;fill:currentColor;display:block}
+button{font:inherit;border:0;background:none;color:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.4rem}
+.ib{width:2.9rem;height:2.9rem;border-radius:50%}
+.ib:active{background:rgba(255,255,255,.12)}
+.pill{height:2.9rem;padding:0 1.3rem;border-radius:99rem;font-size:1rem;font-weight:600;background:#2a2a2e}
+.pill.p{background:#adcbfa;color:#0b1a33}
+.pill:disabled{opacity:.35}
+/* top bar */
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:.3rem;height:calc(4rem + env(safe-area-inset-top));padding:env(safe-area-inset-top) .5rem 0 1rem;background:rgba(15,15,16,.86);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.brand{flex:1;display:flex;align-items:center;gap:.6rem;min-width:0}
+.logo{width:2.1rem;height:2.1rem;border-radius:.6rem;background:linear-gradient(135deg,#adcbfa,#5f8de0);display:flex;align-items:center;justify-content:center;color:#0b1a33}
+.logo svg{width:1.3rem;height:1.3rem}
+.brand b{font-size:1.25rem;font-weight:700}
+.brand small{display:block;font-size:.78rem;color:#9a9aa0;font-weight:500}
+#selbar{display:none;flex:1;align-items:center;gap:.4rem}
+#selbar span{flex:1;font-size:1.15rem;font-weight:700}
+.sel .brand,.sel #bz,.sel #bs{display:none}
+.sel #selbar{display:flex}
+.warn{display:none;margin:.2rem .8rem .8rem;padding:.8rem 1rem;border-radius:.9rem;background:#3a3000;color:#ffd60a;font-size:.88rem;line-height:1.55}
+.cna .warn{display:block}
+/* timeline */
+.day{display:flex;align-items:center;justify-content:space-between;padding:1.1rem 1rem .55rem;font-size:1rem;font-weight:700}
+.day small{color:#9a9aa0;font-weight:500;font-size:.82rem;margin-left:.5rem}
+.day button{display:none;width:1.9rem;height:1.9rem;border-radius:50%;border:.13rem solid #9a9aa0}
+.sel .day button{display:flex}
+.day.s button{background:#adcbfa;border-color:#adcbfa;color:#0b1a33}
+.day button svg{width:1.1rem;height:1.1rem;opacity:0}
+.day.s button svg{opacity:1}
+.g{display:grid;grid-template-columns:repeat(2,1fr);gap:.22rem;padding:0 .22rem}
+.c3 .g{grid-template-columns:repeat(3,1fr);gap:.16rem;padding:0 .16rem}
+.c4 .g{grid-template-columns:repeat(4,1fr);gap:.12rem;padding:0 .12rem}
+.t{position:relative;aspect-ratio:4/3;background:#1d1d20;overflow:hidden;border-radius:.35rem}
+.c3 .t,.c4 .t{border-radius:.2rem}
+.t img{width:100%;height:100%;object-fit:cover;display:block;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:transform .15s,opacity .15s}
+.t i{display:none;position:absolute;left:.45rem;top:.45rem;width:1.75rem;height:1.75rem;border-radius:50%;border:.14rem solid #fff;background:rgba(0,0,0,.2);box-shadow:0 0 .35rem rgba(0,0,0,.55);align-items:center;justify-content:center;color:#0b1a33}
+.t i svg{width:1.1rem;height:1.1rem;opacity:0}
+.sel .t i{display:flex}
+.t.s i{background:#adcbfa;border-color:#adcbfa}
+.t.s i svg{opacity:1}
+.t.s img{transform:scale(.86);border-radius:.5rem}
+.t.s{background:#22304a}
+.end{padding:1.6rem 1rem 2.4rem;text-align:center;color:#6e6e73;font-size:.85rem}
+#mo{margin:1rem auto 0}
+.sel .end{padding-bottom:7rem}
+/* bottom action bar in selection mode */
+footer{position:fixed;left:0;right:0;bottom:0;z-index:6;display:none;gap:.7rem;padding:.8rem 1rem calc(.8rem + env(safe-area-inset-bottom));background:rgba(29,29,32,.96);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:.05rem solid #333}
+.sel footer{display:flex}
+footer .pill{flex:1;height:3.3rem;font-size:1.1rem}
+#ba{flex:0 0 auto}
+/* viewer */
+#v{position:fixed;inset:0;z-index:9;background:#000;display:none}
+#v.on{display:block}
+#vim{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#vi{max-width:100%;max-height:100%}
+#v .top,#v .bot{position:absolute;left:0;right:0;display:flex;align-items:center;gap:.3rem;padding:0 .5rem;transition:opacity .2s}
+#v .top{top:0;height:calc(4rem + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);background:linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,0))}
+#v .bot{bottom:0;padding:1.5rem 1rem calc(1.2rem + env(safe-area-inset-bottom));background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.6))}
+#vt{flex:1;padding-left:.6rem;font-size:1rem;font-weight:600;color:#fff}
+#v.hide .top,#v.hide .bot,#v.hide .nav{opacity:0;pointer-events:none}
+.nav{position:absolute;top:50%;margin-top:-1.6rem;width:3.2rem;height:3.2rem;border-radius:50%;background:rgba(0,0,0,.35);color:#fff;transition:opacity .2s}
+#vp{left:.6rem}#vn{right:.6rem}
+.nav:disabled{opacity:0}
+#vd{flex:1;height:3.3rem;font-size:1.1rem}
+#vload{position:absolute;left:50%;top:50%;width:2.4rem;height:2.4rem;margin:-1.2rem;border-radius:50%;border:.22rem solid rgba(255,255,255,.2);border-top-color:#fff;animation:sp 1s linear infinite;display:none}
+#v.ld #vload{display:block}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* iPhone save list */
+#sv{position:fixed;inset:0;z-index:10;background:#0f0f10;display:none;flex-direction:column}
+#sv.on{display:flex}
+#sv .top{display:flex;align-items:center;gap:.6rem;height:calc(4rem + env(safe-area-inset-top));padding:env(safe-area-inset-top) 1rem 0 .5rem;border-bottom:.05rem solid #2a2a2e}
+#sv .top span{flex:1;font-size:.95rem;color:#d1d1d6;line-height:1.4}
+#sl{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:.7rem 0 calc(1rem + env(safe-area-inset-bottom))}
+#sl figure{margin:0 .7rem 1rem;border-radius:.8rem;overflow:hidden;background:#1d1d20}
+#sl img{width:100%;display:block;min-height:8rem;background:#1d1d20}
+#sl figcaption{display:flex;justify-content:space-between;align-items:center;padding:.65rem .9rem;font-size:.9rem;color:#aeaeb2}
+#sl a{color:#adcbfa;text-decoration:none;font-weight:600;padding:.4rem 0}
+/* toast */
+#m{position:fixed;left:50%;bottom:calc(6rem + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;display:none;min-width:15rem;max-width:90vw;padding:1rem 1.3rem;border-radius:1rem;background:rgba(48,48,52,.97);text-align:center;font-size:1rem;font-weight:600;box-shadow:0 .5rem 2rem rgba(0,0,0,.6)}
+#m i{display:block;height:.35rem;margin-top:.75rem;border-radius:.2rem;background:#4a4a4e;overflow:hidden}
+#m i b{display:block;height:100%;width:0;background:#adcbfa;transition:width .3s}
+</style></head><body>
+<svg style="display:none"><defs>
+<symbol id="i-img" viewBox="0 0 24 24"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></symbol>
+<symbol id="i-sel" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm-1.2-5.6-2.6-2.6-1.4 1.4 4 4 7-7-1.4-1.4z"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+<symbol id="i-ok" viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
+<symbol id="i-dl" viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></symbol>
+<symbol id="i-l" viewBox="0 0 24 24"><path d="M15.41 16.59 10.83 12l4.58-4.59L14 6l-6 6 6 6z"/></symbol>
+<symbol id="i-r" viewBox="0 0 24 24"><path d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z"/></symbol>
+</defs></svg>
+<header>
+<div class="brand"><div class="logo"><svg><use href="#i-img"/></svg></div><div><b>照片</b><small id="c"></small></div></div>
+<button class="ib" id="bz" aria-label="大小"><svg><use href="#i-grid"/></svg></button>
+<button class="ib" id="bs" aria-label="选择"><svg><use href="#i-sel"/></svg></button>
+<div id="selbar"><button class="ib" id="bx" aria-label="取消"><svg><use href="#i-x"/></svg></button><span id="n">选择照片</span><button class="pill" id="ba">全选</button></div>
+</header>
+<div class="warn">这是手机自动弹出的小窗口，这里可能存不了照片。请点右上角“取消”，选“不使用互联网”，再扫相机上的 2 号二维码（或在 Safari 输入 192.168.0.1）。</div>
+<main id="tl"></main>
+<div class="end"><span id="tp"></span><button class="pill" id="mo" hidden>更多照片</button></div>
+<footer><button class="pill p" id="bd" disabled><svg><use href="#i-dl"/></svg><span id="bdt">下载</span></button></footer>
+<div id="v"><div id="vim"><img id="vi" alt=""></div><div id="vload"></div>
+<button class="nav" id="vp" aria-label="上一张"><svg><use href="#i-l"/></svg></button><button class="nav" id="vn" aria-label="下一张"><svg><use href="#i-r"/></svg></button>
+<div class="top"><span id="vt"></span><button class="ib" id="vx" aria-label="关闭"><svg><use href="#i-x"/></svg></button></div>
+<div class="bot"><button class="pill p" id="vd"><svg><use href="#i-dl"/></svg><span id="vdt">下载原图</span></button></div></div>
+<div id="sv"><div class="top"><button class="ib" id="sx" aria-label="关闭"><svg><use href="#i-x"/></svg></button><span>长按每张照片，选“存储到照片”</span></div><div id="sl"></div></div>
+<div id="m"><span id="mt"></span><i id="mi"><b id="mb"></b></i></div>
+<script>
+var COLS=+(localStorage.getItem('cols')||2);
+function setCols(n){COLS=n;document.body.classList.remove('c3','c4');if(n>2)document.body.classList.add('c'+n);try{localStorage.setItem('cols',n)}catch(e){}}
+setCols(COLS);
+var P=[
+["IMG_3730.JPG",1797783748],["IMG_3729.JPG",1797783749],["IMG_3728.JPG",1797783749],["IMG_3727.JPG",1797783749],["IMG_3726.JPG",1797783749],["IMG_3725.JPG",1797783749],["IMG_3724.JPG",1797783749],["IMG_3723.JPG",1797783749],["IMG_3722.JPG",1797783749],["IMG_3721.JPG",1797783749],["IMG_3720.JPG",1797783749],["IMG_3719.JPG",1797783749],["IMG_3718.JPG",1797783749],["IMG_3717.JPG",1797783748],["IMG_3716.JPG",1797783748],["IMG_3715.JPG",1797783748],["IMG_3714.JPG",1797783749],["IMG_3713.JPG",1797783749],["IMG_3712.JPG",1797783749],["IMG_3711.JPG",1797783749],["IMG_3710.JPG",1797783749],["IMG_3709.JPG",1797783749],["IMG_3708.JPG",1797783749],["IMG_3707.JPG",1797783749],["IMG_3706.JPG",1797783749],["IMG_3705.JPG",1797783749],["IMG_3694.JPG",1797783748],["IMG_3693.JPG",1797783748],["IMG_3692.JPG",1797783748],["IMG_3691.JPG",1797783748]];var O=0,T=30;
+function $(i){return document.getElementById(i)}
+var S=new Set(),sel=false,cur=0,busy=false,tiles=[];
+function nm(i){return P[i-O][0]}
+var ua=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(ua)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
+if(IOS&&!/Safari\//.test(ua))document.body.classList.add('cna');
+$('tp').textContent=IOS?'点照片看大图，长按大图选“存储到照片”':'点照片看大图，点“下载原图”存进手机';
+if(IOS)$('vdt').textContent='保存到相册';
+$('c').textContent='SX620 · '+T+' 张';
+/* timeline grouped by day (camera clock, shown as is) */
+var WK='日一二三四五六',groups=[],tl=$('tl');
+P.forEach(function(p,k){
+var dt=new Date(p[1]*1000),key=p[1]?dt.getUTCFullYear()+'-'+dt.getUTCMonth()+'-'+dt.getUTCDate():'?';
+var gr=groups[groups.length-1];
+if(!gr||gr.key!=key){
+var h=document.createElement('div');h.className='day';
+var title=p[1]?(dt.getUTCMonth()+1)+'月'+dt.getUTCDate()+'日':'未知日期',sub=p[1]?'周'+WK[dt.getUTCDay()]+' · '+dt.getUTCFullYear():'';
+h.innerHTML='<div>'+title+'<small>'+sub+'</small></div><button aria-label="选择这一天"><svg><use href="#i-ok"/></svg></button>';
+var gd=document.createElement('div');gd.className='g';
+tl.appendChild(h);tl.appendChild(gd);
+gr={key:key,head:h,grid:gd,ids:[]};groups.push(gr);
+(function(gr){h.querySelector('button').onclick=function(){var all=gr.ids.some(function(i){return !S.has(i)});gr.ids.forEach(function(i){pick(i,all)});upd()}})(gr)}
+var i=O+k,d=document.createElement('div');d.className='t';d.dataset.i=i;
+d.innerHTML='<img loading="lazy" src="/t/'+i+'" alt=""><i><svg><use href="#i-ok"/></svg></i>';
+d.onclick=function(){if(!sel){show(i);return}pick(i,!S.has(i));upd()};
+gr.grid.appendChild(d);gr.ids.push(i);tiles[k]=d});
+if(O+P.length<T){$('mo').hidden=false;$('mo').onclick=function(){location.href='/?o='+(O+P.length)}}
+function pick(i,on){if(on)S.add(i);else S.delete(i);tiles[i-O].classList.toggle('s',on)}
+function upd(){
+var w=IOS?'保存':'下载';
+$('n').textContent=S.size?'已选 '+S.size+' 张':'选择照片';
+$('bd').disabled=!S.size||busy;$('bdt').textContent=S.size?w+' '+S.size+' 张':w;
+$('ba').textContent=S.size==P.length?'全不选':'全选';
+groups.forEach(function(g){g.head.classList.toggle('s',g.ids.every(function(i){return S.has(i)}))})}
+function setSel(on){sel=on;document.body.classList.toggle('sel',on);if(!on)tiles.forEach(function(d,k){pick(O+k,false)});upd()}
+$('bs').onclick=function(){setSel(true)};
+$('bx').onclick=function(){setSel(false)};
+$('bz').onclick=function(){setCols(COLS==2?3:COLS==3?4:2);hqKick()};
+$('ba').onclick=function(){var all=S.size<P.length;tiles.forEach(function(d,k){pick(O+k,all)});upd()};
+/* sharper tiles: download the photo and shrink it in the phone, visible tiles only, when idle */
+var hqBusy=false,hqCtl=null,hqTimer=null;
+function hqKick(){clearTimeout(hqTimer);hqTimer=setTimeout(hqRun,700)}
+function hqStop(){clearTimeout(hqTimer);if(hqCtl)hqCtl.abort()}
+function shrink(b,w){
+if(window.createImageBitmap)return createImageBitmap(b).then(function(bm){var h=Math.round(w*bm.height/bm.width),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bm,0,0,w,h);if(bm.close)bm.close();return new Promise(function(r){c.toBlob(r,'image/jpeg',.85)})});
+return Promise.reject(0)}
+async function hqRun(){
+if(hqBusy||busy||COLS>3||$('v').classList.contains('on')||$('sv').classList.contains('on'))return;
+var d=tiles.find(function(d){var r=d.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight&&!d.dataset.hq});
+if(!d)return;
+hqBusy=true;var i=+d.dataset.i,ok=false;
+try{
+hqCtl=new AbortController();
+var r=await fetch('/p/'+i,{signal:hqCtl.signal});if(!r.ok)throw 0;
+var sm=await shrink(await r.blob(),Math.min(1200,Math.round(d.clientWidth*(window.devicePixelRatio||2))));
+d.querySelector('img').src=URL.createObjectURL(sm);d.dataset.hq=1;ok=true
+}catch(e){}
+hqBusy=false;hqCtl=null;if(ok)hqKick()}
+window.addEventListener('scroll',hqKick,{passive:true});window.addEventListener('load',hqKick);
+function msg(t,f){$('mt').textContent=t;$('mi').style.display=f==null?'none':'block';$('mb').style.width=((f||0)*100)+'%';$('m').style.display=t?'block':'none'}
+function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
+async function dl(list){
+if(busy)return;busy=true;hqStop();upd();var ok=0;
+for(var k=0;k<list.length;k++){
+var i=list[k];msg('正在下载 '+(k+1)+' / '+list.length,k/list.length);
+try{
+var r,b,t;
+for(t=0;t<3;t++){try{r=await fetch('/d/'+i);if(!r.ok)throw 0;b=await r.blob();break}catch(e){if(t==2)throw e;await wait(1500)}}
+var u=URL.createObjectURL(b),a=document.createElement('a');
+a.href=u;a.download=nm(i);document.body.appendChild(a);a.click();a.remove();
+setTimeout(function(){URL.revokeObjectURL(u)},60000);ok++;msg('正在下载 '+(k+1)+' / '+list.length,(k+1)/list.length);await wait(700)
+}catch(e){msg('下载失败：'+nm(i));await wait(1500)}
+}
+busy=false;upd();hqKick();msg('已下载 '+ok+' 张 · 在相册或“下载”文件夹里',1);await wait(2600);msg('')}
+function saveView(list){
+hqStop();
+var sl=$('sl');sl.innerHTML='';
+list.forEach(function(i){var f=document.createElement('figure');f.innerHTML='<img alt=""><figcaption><span>'+nm(i)+'</span><a href="/d/'+i+'">存到“文件”</a></figcaption>';sl.appendChild(f)});
+var imgs=sl.querySelectorAll('img'),k=0;
+function next(){if(k>=imgs.length||!$('sv').classList.contains('on'))return;var im=imgs[k];im.onload=im.onerror=function(){k++;next()};im.src='/p/'+list[k]}
+$('sv').classList.add('on');sl.scrollTop=0;next()}
+$('sx').onclick=function(){$('sv').classList.remove('on');$('sl').innerHTML='';hqKick()};
+$('bd').onclick=function(){var l=Array.from(S).sort(function(a,b){return a-b});if(IOS)saveView(l);else dl(l)};
+/* viewer */
+function show(i){hqStop();cur=i;var v=$('v');v.classList.add('on','ld');v.classList.remove('hide');
+var im=$('vi');im.onload=function(){v.classList.remove('ld')};im.src='/p/'+i;
+$('vt').textContent=(i+1)+' / '+T;$('vp').disabled=i<=O;$('vn').disabled=i>=O+P.length-1}
+$('vx').onclick=function(){$('v').classList.remove('on');$('vi').removeAttribute('src');hqKick()};
+$('vp').onclick=function(e){e.stopPropagation();if(cur>O)show(cur-1)};
+$('vn').onclick=function(e){e.stopPropagation();if(cur<O+P.length-1)show(cur+1)};
+$('vd').onclick=function(){if(IOS){msg('长按图片，选“存储到照片”');setTimeout(function(){msg('')},2500)}else dl([cur])};
+var tx=null,moved=false;
+$('vim').addEventListener('touchstart',function(e){tx=e.touches[0].clientX;moved=false},{passive:true});
+$('vim').addEventListener('touchend',function(e){if(tx===null)return;var dx=e.changedTouches[0].clientX-tx;tx=null;if(dx>60){moved=true;$('vp').click()}else if(dx<-60){moved=true;$('vn').click()}});
+$('vim').addEventListener('click',function(){if(!moved)$('v').classList.toggle('hide');moved=false});
+</script></body></html>
+

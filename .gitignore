@@ -5,3 +5,17 @@ curves/
 __pycache__/
 *.BIN
 *.bin
+wifi/sd/
+wifi/wifisrv_pctest
+wifi/qr_test
+wifi/*.pgm
+wifi/*.out
+wifi/page.html.out
+wifi/phone_shots_*/
+wifi/phone_dl/
+wifi/chrome_prof/
+wifi/th*.jpg
+wifi/full0.jpg
+wifi/WIFI_ON
+wifi/STOP
+wifi/DUMP
