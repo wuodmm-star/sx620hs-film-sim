@@ -1,0 +1,7 @@
+tools/dl_looks/
+tools/dl_classicneg/
+looks/
+curves/
+__pycache__/
+*.BIN
+*.bin
